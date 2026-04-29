@@ -1,0 +1,75 @@
+Name:               prometheus-server
+Namespace:          default
+CreationTimestamp:  Tue, 14 Apr 2026 14:37:01 -0400
+Labels:             app.kubernetes.io/component=server
+                    app.kubernetes.io/instance=prometheus
+                    app.kubernetes.io/managed-by=Helm
+                    app.kubernetes.io/name=prometheus
+                    app.kubernetes.io/part-of=prometheus
+                    app.kubernetes.io/version=v3.11.2
+                    helm.sh/chart=prometheus-29.2.1
+Annotations:        deployment.kubernetes.io/revision: 1
+                    meta.helm.sh/release-name: prometheus
+                    meta.helm.sh/release-namespace: default
+Selector:           app.kubernetes.io/component=server,app.kubernetes.io/instance=prometheus,app.kubernetes.io/name=prometheus
+Replicas:           1 desired | 1 updated | 1 total | 1 available | 0 unavailable
+StrategyType:       Recreate
+MinReadySeconds:    0
+Pod Template:
+  Labels:           app.kubernetes.io/component=server
+                    app.kubernetes.io/instance=prometheus
+                    app.kubernetes.io/name=prometheus
+                    app.kubernetes.io/part-of=prometheus
+                    app.kubernetes.io/version=v3.11.2
+                    helm.sh/chart=prometheus-29.2.1
+  Service Account:  prometheus-server
+  Containers:
+   prometheus-server-configmap-reload:
+    Image:      quay.io/prometheus-operator/prometheus-config-reloader:v0.90.1
+    Port:       8080/TCP
+    Host Port:  0/TCP
+    Args:
+      --watched-dir=/etc/config
+      --listen-address=0.0.0.0:8080
+      --reload-url=http://127.0.0.1:9090/-/reload
+    Liveness:     http-get http://:metrics/healthz delay=2s timeout=1s period=10s #success=1 #failure=3
+    Readiness:    http-get http://:metrics/healthz delay=0s timeout=1s period=10s #success=1 #failure=3
+    Environment:  <none>
+    Mounts:
+      /etc/config from config-volume (ro)
+   prometheus-server:
+    Image:      quay.io/prometheus/prometheus:v3.11.2
+    Port:       9090/TCP
+    Host Port:  0/TCP
+    Args:
+      --storage.tsdb.retention.time=15d
+      --config.file=/etc/config/prometheus.yml
+      --storage.tsdb.path=/data
+      --web.console.libraries=/etc/prometheus/console_libraries
+      --web.console.templates=/etc/prometheus/consoles
+      --web.enable-lifecycle
+    Liveness:     http-get http://:9090/-/healthy delay=30s timeout=10s period=15s #success=1 #failure=3
+    Readiness:    http-get http://:9090/-/ready delay=30s timeout=4s period=5s #success=1 #failure=3
+    Environment:  <none>
+    Mounts:
+      /data from storage-volume (rw)
+      /etc/config from config-volume (rw)
+  Volumes:
+   config-volume:
+    Type:      ConfigMap (a volume populated by a ConfigMap)
+    Name:      prometheus-server
+    Optional:  false
+   storage-volume:
+    Type:          PersistentVolumeClaim (a reference to a PersistentVolumeClaim in the same namespace)
+    ClaimName:     prometheus-server
+    ReadOnly:      false
+  Node-Selectors:  <none>
+  Tolerations:     <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Progressing    True    NewReplicaSetAvailable
+  Available      True    MinimumReplicasAvailable
+OldReplicaSets:  <none>
+NewReplicaSet:   prometheus-server-7ccddd8fb4 (1/1 replicas created)
+Events:          <none>

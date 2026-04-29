@@ -1,0 +1,18 @@
+role: Agent  # Forces Vector to deploy as a DaemonSet
+
+customConfig:
+  sources:
+    # Example: Collect internal Vector metrics
+    internal_metrics:
+      type: internal_metrics
+    # Example: Collect host metrics (CPU, Memory, etc.)
+    host_metrics:
+      type: host_metrics
+      scrape_interval_secs: 15
+
+  sinks:
+    # Exposes metrics on a port for Prometheus to scrape
+    prom_exporter:
+      type: prometheus_exporter
+      inputs: [internal_metrics, host_metrics]
+      address: 0.0.0.0:9090

@@ -1,0 +1,50 @@
+Name:               prometheus-alertmanager
+Namespace:          default
+CreationTimestamp:  Tue, 14 Apr 2026 14:37:01 -0400
+Selector:           app.kubernetes.io/instance=prometheus,app.kubernetes.io/name=alertmanager
+Labels:             app.kubernetes.io/instance=prometheus
+                    app.kubernetes.io/managed-by=Helm
+                    app.kubernetes.io/name=alertmanager
+                    app.kubernetes.io/version=v0.32.0
+                    helm.sh/chart=alertmanager-1.35.0
+Annotations:        meta.helm.sh/release-name: prometheus
+                    meta.helm.sh/release-namespace: default
+Replicas:           1 desired | 1 total
+Update Strategy:    RollingUpdate
+  Partition:        0
+Pods Status:        1 Running / 0 Waiting / 0 Succeeded / 0 Failed
+Pod Template:
+  Labels:           app.kubernetes.io/instance=prometheus
+                    app.kubernetes.io/name=alertmanager
+  Annotations:      checksum/config: 58891e377753ba62342dd5983aaea631b7ac623fa0a876ab6d65ff744fe9ea91
+  Service Account:  prometheus-alertmanager
+  Containers:
+   alertmanager:
+    Image:      quay.io/prometheus/alertmanager:v0.32.0
+    Port:       9093/TCP
+    Host Port:  0/TCP
+    Args:
+      --storage.path=/alertmanager
+      --config.file=/etc/alertmanager/alertmanager.yml
+    Liveness:   http-get http://:http/ delay=0s timeout=1s period=10s #success=1 #failure=3
+    Readiness:  http-get http://:http/ delay=0s timeout=1s period=10s #success=1 #failure=3
+    Environment:
+      POD_IP:   (v1:status.podIP)
+    Mounts:
+      /alertmanager from storage (rw)
+      /etc/alertmanager from config (rw)
+  Volumes:
+   config:
+    Type:          ConfigMap (a volume populated by a ConfigMap)
+    Name:          prometheus-alertmanager
+    Optional:      false
+  Node-Selectors:  <none>
+  Tolerations:     <none>
+Volume Claims:
+  Name:          storage
+  StorageClass:  
+  Labels:        <none>
+  Annotations:   <none>
+  Capacity:      2Gi
+  Access Modes:  [ReadWriteOnce]
+Events:          <none>

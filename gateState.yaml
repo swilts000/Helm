@@ -1,0 +1,47 @@
+Name:               prometheus-prometheus-pushgateway
+Namespace:          default
+CreationTimestamp:  Tue, 14 Apr 2026 14:37:01 -0400
+Labels:             app.kubernetes.io/instance=prometheus
+                    app.kubernetes.io/managed-by=Helm
+                    app.kubernetes.io/name=prometheus-pushgateway
+                    app.kubernetes.io/version=v1.11.2
+                    helm.sh/chart=prometheus-pushgateway-3.6.0
+Annotations:        deployment.kubernetes.io/revision: 1
+                    meta.helm.sh/release-name: prometheus
+                    meta.helm.sh/release-namespace: default
+Selector:           app.kubernetes.io/instance=prometheus,app.kubernetes.io/name=prometheus-pushgateway
+Replicas:           1 desired | 1 updated | 1 total | 1 available | 0 unavailable
+StrategyType:       Recreate
+MinReadySeconds:    0
+Pod Template:
+  Labels:           app.kubernetes.io/instance=prometheus
+                    app.kubernetes.io/managed-by=Helm
+                    app.kubernetes.io/name=prometheus-pushgateway
+                    app.kubernetes.io/version=v1.11.2
+                    helm.sh/chart=prometheus-pushgateway-3.6.0
+  Service Account:  prometheus-prometheus-pushgateway
+  Containers:
+   pushgateway:
+    Image:        quay.io/prometheus/pushgateway:v1.11.2
+    Port:         9091/TCP
+    Host Port:    0/TCP
+    Liveness:     http-get http://:9091/-/healthy delay=10s timeout=10s period=10s #success=1 #failure=3
+    Readiness:    http-get http://:9091/-/ready delay=10s timeout=10s period=10s #success=1 #failure=3
+    Environment:  <none>
+    Mounts:
+      /data from storage-volume (rw)
+  Volumes:
+   storage-volume:
+    Type:          EmptyDir (a temporary directory that shares a pod's lifetime)
+    Medium:        
+    SizeLimit:     <unset>
+  Node-Selectors:  <none>
+  Tolerations:     <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Progressing    True    NewReplicaSetAvailable
+  Available      True    MinimumReplicasAvailable
+OldReplicaSets:  <none>
+NewReplicaSet:   prometheus-prometheus-pushgateway-849f5c884c (1/1 replicas created)
+Events:          <none>
