@@ -1,10 +1,6 @@
 {
   "__inputs": [
     {
-      // DS_PROMETHEUS is a template variable resolved at import time.
-      // When importing this JSON, Grafana will prompt you to map it to
-      // your Prometheus datasource. The uid "prometheus" matches the
-      // datasource provisioned by kube-prometheus-stack.
       "name": "DS_PROMETHEUS",
       "label": "Prometheus",
       "description": "The Prometheus datasource provisioned by kube-prometheus-stack. Map this to 'Prometheus' when importing.",
@@ -14,14 +10,9 @@
     }
   ],
   "__requires": [
-    // Minimum versions needed to render this dashboard correctly.
     { "type": "datasource", "id": "prometheus", "name": "Prometheus", "version": "1.0.0" },
     { "type": "grafana", "id": "grafana", "name": "Grafana", "version": "8.0.0" }
   ],
-  // Dashboard metadata
-  // uid must be unique in your Grafana instance. Change it if there is a conflict.
-  // refresh: auto-refresh interval. "30s" is a good balance for host metrics.
-  // schemaVersion 36 is compatible with Grafana 9+.
   "title": "Vector DaemonSet",
   "description": "Host and pipeline metrics collected by the Vector DaemonSet running in the 'logging' namespace. Metrics are sourced from Vector's host_metrics and internal_metrics sources, exposed on port 9090, and scraped by kube-prometheus-stack via a PodMonitor.",
   "uid": "vector-daemonset",
@@ -31,15 +22,9 @@
   "time": { "from": "now-1h", "to": "now" },
   "panels": [
 
-    // ─────────────────────────────────────────────────────
-    // ROW 1 — Quick-glance health stats (y: 0)
-    // ─────────────────────────────────────────────────────
 
     {
       "id": 1,
-      // vector_uptime_seconds: how long the Vector process has been running on this node.
-      // A low or resetting value indicates a crash or restart.
-      // Shows the latest value only (stat panel, not a time series).
       "title": "Vector Uptime",
       "description": "How long the Vector process has been running on each node. Sourced from vector_uptime_seconds. A sudden drop to zero or a reset indicates a pod restart — cross-reference with kubectl logs.",
       "type": "stat",
@@ -56,13 +41,6 @@
 
     {
       "id": 2,
-      // rate(host_cpu_seconds_total[2m]) converts the cumulative counter into a per-second rate.
-      // The [2m] window smooths spikes. Broken out by 'mode' label:
-      //   user   — time spent running user-space processes
-      //   system — time spent in kernel
-      //   idle   — time doing nothing (high idle = healthy)
-      //   iowait — time waiting on disk I/O (high = storage bottleneck)
-      //   steal  — CPU stolen by the hypervisor (relevant in VMs)
       "title": "CPU Usage (all modes)",
       "description": "Per-mode CPU time rate over a 2-minute window. 'idle' should dominate during normal operation. Sustained high 'iowait' signals a storage bottleneck; high 'steal' indicates CPU contention at the hypervisor level. Sourced from host_cpu_seconds_total.",
       "type": "timeseries",
@@ -79,9 +57,6 @@
 
     {
       "id": 3,
-      // Load average is a rolling average of processes waiting to run or waiting on I/O.
-      // Rule of thumb: values should stay below the number of logical CPUs.
-      // 1m spikes are normal; 15m consistently high = sustained saturation.
       "title": "Load Average",
       "description": "System load averages over 1, 5, and 15-minute windows. Values consistently above the node's logical CPU count (see host_logical_cpus) indicate CPU saturation. Sourced from host_load1, host_load5, host_load15.",
       "type": "timeseries",
@@ -94,15 +69,9 @@
       ]
     },
 
-    // ─────────────────────────────────────────────────────
-    // ROW 2 — Memory (y: 8)
-    // ─────────────────────────────────────────────────────
 
     {
       "id": 4,
-      // Key memory signals at a glance.
-      // 'Available' is more useful than 'Free' — it includes reclaimable cache.
-      // Alert when Available approaches zero, not when Free is low.
       "title": "Memory Used / Available / Total",
       "description": "Top-level memory picture. 'Available' (not 'Free') is the reliable signal for how much memory processes can actually use — it includes reclaimable page cache. Alert when Available approaches 0. Sourced from host_memory_used_bytes, host_memory_available_bytes, host_memory_total_bytes.",
       "type": "timeseries",
@@ -118,10 +87,6 @@
 
     {
       "id": 5,
-      // Buffers: kernel I/O buffers (disk block metadata).
-      // Cached: page cache (file contents). Both are reclaimable — they are NOT memory pressure.
-      // Shared: tmpfs and inter-process shared memory.
-      // Free: truly unused memory — low free is fine if cached/buffers are high.
       "title": "Memory Breakdown",
       "description": "Detailed memory composition. Buffers and Cached are reclaimable by the kernel when needed — a large cache is healthy, not wasteful. 'Free' being low is normal and expected on a well-utilised node. High 'Shared' may indicate heavy tmpfs or IPC usage. Sourced from host_memory_buffers_bytes, host_memory_cached_bytes, host_memory_free_bytes, host_memory_shared_bytes.",
       "type": "timeseries",
@@ -138,9 +103,6 @@
 
     {
       "id": 6,
-      // Swap used growing over time = memory pressure: the kernel is moving anonymous
-      // memory to disk because RAM is exhausted. This causes latency spikes.
-      // Swapped-in/out rates (not shown here) can reveal active thrashing.
       "title": "Swap Usage",
       "description": "Swap is used when the kernel runs out of physical RAM and starts paging anonymous memory to disk. A steadily growing 'Swap Used' line indicates memory pressure and will cause application latency. Ideally swap used stays at or near 0. Sourced from host_memory_swap_used_bytes, host_memory_swap_free_bytes, host_memory_swap_total_bytes.",
       "type": "timeseries",
@@ -154,15 +116,9 @@
       "fieldConfig": { "defaults": { "unit": "bytes" } }
     },
 
-    // ─────────────────────────────────────────────────────
-    // ROW 3 — Network (y: 16)
-    // ─────────────────────────────────────────────────────
 
     {
       "id": 7,
-      // rate() converts cumulative counters to per-second rates over a 2m window.
-      // device label separates interfaces (eth0, lo, etc.).
-      // Non-zero rx_errs indicates NIC errors, dropped packets, or driver issues.
       "title": "Network Receive",
       "description": "Inbound network traffic per interface, per second. 'rx bytes/s' shows raw throughput; 'rx pkts/s' shows packet rate. Non-zero 'rx errs/s' is a red flag — it indicates NIC errors, ring buffer overflows, or driver problems. Sourced from host_network_receive_bytes_total, host_network_receive_packets_total, host_network_receive_errs_total.",
       "type": "timeseries",
@@ -178,8 +134,6 @@
 
     {
       "id": 8,
-      // tx drops indicate the kernel's transmit queue is full — usually means
-      // the NIC cannot keep up with the send rate (bandwidth saturation or NIC congestion).
       "title": "Network Transmit",
       "description": "Outbound network traffic per interface, per second. 'tx drops/s' is the most important signal here — drops mean the transmit queue is full, which indicates bandwidth saturation or NIC congestion. Sourced from host_network_transmit_bytes_total, host_network_transmit_packets_total, host_network_transmit_packets_drop_total.",
       "type": "timeseries",
@@ -193,15 +147,9 @@
       "fieldConfig": { "defaults": { "unit": "Bps" } }
     },
 
-    // ─────────────────────────────────────────────────────
-    // ROW 4 — Disk (y: 24)
-    // ─────────────────────────────────────────────────────
 
     {
       "id": 9,
-      // Disk throughput in bytes per second by device (sda, nvme0n1, etc.).
-      // Sustained max throughput (flat-topped graph at device's rated speed)
-      // indicates I/O saturation — correlate with high iowait in the CPU panel.
       "title": "Disk Read / Write Throughput",
       "description": "Disk throughput in bytes/s per block device. A flat-topped graph at the device's rated bandwidth limit indicates I/O saturation. Correlate spikes here with elevated 'iowait' in the CPU Usage panel. Sourced from host_disk_read_bytes_total, host_disk_written_bytes_total.",
       "type": "timeseries",
@@ -216,9 +164,6 @@
 
     {
       "id": 10,
-      // host_filesystem_used_ratio = used / total (0–1 scale, displayed as 0–100%).
-      // Broken out by mountpoint. Alert at ~85% to leave headroom for log rotation,
-      // temp files, and container image layers which can spike usage suddenly.
       "title": "Filesystem Used %",
       "description": "Percentage of disk space used per mountpoint (0–100%). Consider alerting at 85% — disk fills can be sudden (log bursts, image pulls) and a full disk will cause pod evictions and write failures. Sourced from host_filesystem_used_ratio.",
       "type": "timeseries",
@@ -230,17 +175,9 @@
       "fieldConfig": { "defaults": { "unit": "percentunit", "max": 1, "min": 0 } }
     },
 
-    // ─────────────────────────────────────────────────────
-    // ROW 5 — Vector pipeline internals (y: 32–40)
-    // These panels show how data flows through Vector's component graph.
-    // Each component (source, transform, sink) is identified by component_id.
-    // ─────────────────────────────────────────────────────
 
     {
       "id": 11,
-      // Tracks how many events per second enter each component.
-      // Sources (internal_metrics, host_metrics) will show steady ingest rates.
-      // A drop to zero means the source stopped producing — check Vector logs.
       "title": "Vector — Events Received/s",
       "description": "Rate of events entering each Vector component per second, broken out by component_id. Sources (internal_metrics, host_metrics) should show a steady rate matching their scrape_interval_secs. A drop to zero on a source means it has stopped collecting — check 'kubectl -n logging logs daemonset/vector'. Sourced from vector_component_received_events_total.",
       "type": "timeseries",
@@ -253,9 +190,6 @@
 
     {
       "id": 12,
-      // Tracks how many events per second leave each component.
-      // For the prom_exporter sink this represents metrics being made available for scrape.
-      // If received >> sent, events are being dropped — check for errors or backpressure.
       "title": "Vector — Events Sent/s",
       "description": "Rate of events leaving each Vector component per second. For the 'prom_exporter' sink this reflects metrics being served to Prometheus. If this rate is significantly lower than the received rate (panel to the left), events are being dropped or filtered. Sourced from vector_component_sent_events_total.",
       "type": "timeseries",
@@ -268,9 +202,6 @@
 
     {
       "id": 13,
-      // vector_utilization is a 0–1 ratio showing how busy each component is.
-      // High utilization (>0.8) on a sink means it's struggling to keep up with
-      // incoming data and will cause backpressure upstream.
       "title": "Vector — Component Utilization",
       "description": "How busy each component is as a ratio (0 = idle, 1 = fully saturated). Values consistently above 0.8 indicate a bottleneck — the component cannot keep up with its input rate, which causes backpressure to propagate upstream and may result in event drops. Sourced from vector_utilization.",
       "type": "timeseries",
@@ -284,10 +215,6 @@
 
     {
       "id": 14,
-      // Buffer size in events. Vector uses in-memory buffers between components.
-      // A growing buffer means a downstream component is slower than its upstream.
-      // If the buffer hits its max size, Vector will apply backpressure or drop events
-      // depending on the overflow strategy configured (default: block).
       "title": "Vector — Buffer Size (events)",
       "description": "Number of events currently held in each component's buffer. A buffer that grows without shrinking means the downstream component is too slow to drain it. If the buffer reaches its max size, Vector will either block the upstream component or drop events (depending on the 'when_full' overflow setting in values.yaml). Sourced from vector_buffer_events.",
       "type": "timeseries",
@@ -302,8 +229,6 @@
   "templating": {
     "list": [
       {
-        // DS_PROMETHEUS is resolved at import time to the actual Prometheus datasource UID.
-        // The uid "prometheus" matches kube-prometheus-stack's provisioned datasource.
         "name": "DS_PROMETHEUS",
         "type": "datasource",
         "pluginId": "prometheus",
